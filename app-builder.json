@@ -1,8 +1,8 @@
 {
   "package_name": "hl-zero",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "app_name": "HL Zero",
-  "bin_name": "gh0st-xash",
+  "bin_name": "hl-zero",
   "description": "Half-Life on Xash3D FWGS for the Cardputer Zero panel",
   "runtime": "native",
   "caps": ["keyboard"],

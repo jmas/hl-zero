@@ -2,8 +2,8 @@
 Type=Application
 Name=HL Zero
 Comment=Half-Life and GoldSrc games
-Exec=/usr/bin/gh0st-xash
-TryExec=/usr/bin/gh0st-xash
+Exec=/usr/bin/hl-zero
+TryExec=/usr/bin/hl-zero
 Icon=share/images/hlzero.png
 Terminal=false
 X-Gh0st-Permissions=keyboard

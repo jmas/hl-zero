@@ -13,16 +13,16 @@ if ! ldconfig -p 2>/dev/null | grep -q 'libSDL2-2.0.so.0'; then
 	exit 1
 fi
 
-sudo install -d /usr/lib/gh0st/xash/gamelibs
-sudo install -m 755 "$here/out/engine/xash3d" /usr/lib/gh0st/xash/
-sudo install -m 644 "$here/out/engine/libxash.so" /usr/lib/gh0st/xash/
-sudo install -m 644 "$here/out/engine/libmenu.so" /usr/lib/gh0st/xash/
-sudo install -m 644 "$here/out/engine/libref_soft.so" /usr/lib/gh0st/xash/
-sudo install -m 644 "$here/out/engine/filesystem_stdio.so" /usr/lib/gh0st/xash/
-sudo install -m 644 "$here/out/engine/gamelibs/hl_arm64.so" /usr/lib/gh0st/xash/gamelibs/
-sudo install -m 644 "$here/out/engine/gamelibs/client_arm64.so" /usr/lib/gh0st/xash/gamelibs/
-sudo install -m 644 "$here/out/hlzero.cfg" /usr/lib/gh0st/xash/hlzero.cfg
-sudo install -m 755 "$here/out/gh0st-xash" /usr/bin/gh0st-xash
+sudo install -d /usr/lib/hl-zero/gamelibs
+sudo install -m 755 "$here/out/engine/xash3d" /usr/lib/hl-zero/
+sudo install -m 644 "$here/out/engine/libxash.so" /usr/lib/hl-zero/
+sudo install -m 644 "$here/out/engine/libmenu.so" /usr/lib/hl-zero/
+sudo install -m 644 "$here/out/engine/libref_soft.so" /usr/lib/hl-zero/
+sudo install -m 644 "$here/out/engine/filesystem_stdio.so" /usr/lib/hl-zero/
+sudo install -m 644 "$here/out/engine/gamelibs/hl_arm64.so" /usr/lib/hl-zero/gamelibs/
+sudo install -m 644 "$here/out/engine/gamelibs/client_arm64.so" /usr/lib/hl-zero/gamelibs/
+sudo install -m 644 "$here/out/hlzero.cfg" /usr/lib/hl-zero/hlzero.cfg
+sudo install -m 755 "$here/out/gh0st-xash" /usr/bin/hl-zero
 sudo install -m 644 "$here/out/halflife.desktop" \
 	/usr/share/APPLaunch/applications/halflife.desktop
 sudo install -d /usr/share/APPLaunch/share/images

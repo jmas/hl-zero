@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 out=${1:-$here/out}
 debd=${2:-$root/build}
-ver=${3:-1.0.0}
+ver=${3:-1.0.1}
 ver=${ver#v}
 
 [ -d "$out/engine" ] || {
@@ -22,21 +22,21 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
 install -d "$stage/DEBIAN" \
-	"$stage/usr/lib/gh0st/xash/gamelibs" \
+	"$stage/usr/lib/hl-zero/gamelibs" \
 	"$stage/usr/bin" \
 	"$stage/usr/share/APPLaunch/applications" \
 	"$stage/usr/share/APPLaunch/share/images" \
 	"$stage/usr/share/doc/hl-zero"
 
-install -m 755 "$out/engine/xash3d" "$stage/usr/lib/gh0st/xash/"
-install -m 644 "$out/engine/libxash.so" "$stage/usr/lib/gh0st/xash/"
-install -m 644 "$out/engine/libmenu.so" "$stage/usr/lib/gh0st/xash/"
-install -m 644 "$out/engine/libref_soft.so" "$stage/usr/lib/gh0st/xash/"
-install -m 644 "$out/engine/filesystem_stdio.so" "$stage/usr/lib/gh0st/xash/"
-install -m 644 "$out/engine/gamelibs/hl_arm64.so" "$stage/usr/lib/gh0st/xash/gamelibs/"
-install -m 644 "$out/engine/gamelibs/client_arm64.so" "$stage/usr/lib/gh0st/xash/gamelibs/"
-install -m 644 "$here/hlzero.cfg" "$stage/usr/lib/gh0st/xash/"
-install -m 755 "$here/gh0st-xash" "$stage/usr/bin/"
+install -m 755 "$out/engine/xash3d" "$stage/usr/lib/hl-zero/"
+install -m 644 "$out/engine/libxash.so" "$stage/usr/lib/hl-zero/"
+install -m 644 "$out/engine/libmenu.so" "$stage/usr/lib/hl-zero/"
+install -m 644 "$out/engine/libref_soft.so" "$stage/usr/lib/hl-zero/"
+install -m 644 "$out/engine/filesystem_stdio.so" "$stage/usr/lib/hl-zero/"
+install -m 644 "$out/engine/gamelibs/hl_arm64.so" "$stage/usr/lib/hl-zero/gamelibs/"
+install -m 644 "$out/engine/gamelibs/client_arm64.so" "$stage/usr/lib/hl-zero/gamelibs/"
+install -m 644 "$here/hlzero.cfg" "$stage/usr/lib/hl-zero/"
+install -m 755 "$here/gh0st-xash" "$stage/usr/bin/hl-zero"
 install -m 644 "$here/halflife.desktop" "$stage/usr/share/APPLaunch/applications/"
 install -m 644 "$here/hlzero-256.png" "$stage/usr/share/APPLaunch/share/images/hlzero.png"
 install -m 644 "$root/README.md" "$stage/usr/share/doc/hl-zero/"

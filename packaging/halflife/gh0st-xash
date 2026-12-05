@@ -32,7 +32,7 @@ if [ -n "$GH0ST_SHELL_FD" ]; then
 fi
 
 # Game libraries built for this CPU. The engine looks for the _arm64 names.
-libs=/usr/lib/gh0st/xash/gamelibs
+libs=/usr/lib/hl-zero/gamelibs
 if [ -d "$libs" ]; then
 	mkdir -p "$game/valve/dlls" "$game/valve/cl_dlls"
 	for pair in hl_arm64.so:dlls client_arm64.so:cl_dlls; do
@@ -44,11 +44,11 @@ fi
 
 # The no-Fn keyboard layout. It is copied once, so edits survive.
 [ -f "$game/valve/hlzero.cfg" ] || \
-	cp /usr/lib/gh0st/xash/hlzero.cfg "$game/valve/hlzero.cfg" 2>/dev/null || true
+	cp /usr/lib/hl-zero/hlzero.cfg "$game/valve/hlzero.cfg" 2>/dev/null || true
 
 cd "$game" || exit 1
-export LD_LIBRARY_PATH=/usr/lib/gh0st/xash
-/usr/lib/gh0st/xash/xash3d -fbdev /dev/fb0 -ref soft -game valve \
+export LD_LIBRARY_PATH=/usr/lib/hl-zero
+/usr/lib/hl-zero/xash3d -fbdev /dev/fb0 -ref soft -game valve \
 	+set s_mixahead 0.1 +exec hlzero.cfg "$@" &
 pid=$!
 # SDL audio can block the engine's own shutdown. The shell's SIGTERM then

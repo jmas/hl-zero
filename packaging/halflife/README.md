@@ -56,9 +56,9 @@ packaging/halflife/install.sh
 
 It installs:
 
-- `/usr/lib/gh0st/xash`: the engine, its libraries, the ARM game
+- `/usr/lib/hl-zero`: the engine, its libraries, the ARM game
   libraries in `gamelibs/`, and `hlzero.cfg`.
-- `/usr/bin/gh0st-xash`: the launcher.
+- `/usr/bin/hl-zero`: the launcher.
 - `/usr/share/APPLaunch/applications/halflife.desktop`: the home tile.
 - `/usr/share/APPLaunch/share/images/hlzero.png`: the icon.
 
