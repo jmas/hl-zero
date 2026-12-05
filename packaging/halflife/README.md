@@ -41,10 +41,18 @@ The patch does these things:
 - Adds the `Platform_GetDisplayOrientation` and `VID_Info_f` stubs the
   fbdev build was missing.
 - Fixes the uninitialised `tty_fd` and the open failure path.
+- Reads gamepads through evdev: the sticks and triggers feed the engine's
+  own joystick code, the buttons and d-pad its gamepad keys. A pad plugged
+  in after the start is picked up by the same two-second rescan.
+- Stops the software renderer's decal pass crashing when a decal's centre
+  lies past the surface, or above it by more than its height.
 
-The shell needs the `mouse_allowed` change in this repo: a stock app
-with Direct keyboard may say `mouse 1`, and the shell then stops reading
-mice and drawing its cursor while the app is in front.
+`patches/gamepad-only.patch` and `patches/soft-decals-only.patch` are
+those two fixes alone, for a tree that already has the port.
+
+The Gh0st OS shell needs the `mouse_allowed` change: a stock app with
+Direct keyboard may say `mouse 1`, and the shell then stops reading mice
+and drawing its cursor while the app is in front.
 
 ## Install
 
@@ -124,6 +132,39 @@ in `hlzero.cfg`.
 
 Tab is not the scoreboard: the shell locks the device when Tab is held
 3 s.
+
+## Controllers
+
+The engine reads a gamepad on `/dev/input` itself, as it reads the
+keyboard and mouse. Plug one into the USB-A port, or pair it in
+Settings > Bluetooth, before or after the game starts: the engine
+rescans `/dev/input` every two seconds. A DualShock 4 or DualSense works
+over USB and Bluetooth, and so does a DualShock 3. Any pad that Linux
+exposes with the standard gamepad buttons should work.
+
+The left stick moves and strafes. The right stick looks. The rest is in
+`valve/hlzero.cfg`:
+
+| Button | Action |
+|---|---|
+| Cross | Jump |
+| Circle | Use |
+| Square | Reload |
+| Triangle | Flashlight |
+| L1 | Crouch |
+| R1, R2 | Fire |
+| L2 | Alternate fire |
+| Left stick click | Walk |
+| Right stick click | Last weapon |
+| D-pad left, right | Previous, next weapon |
+| D-pad down | Last weapon |
+| D-pad up | Scoreboard |
+| Start | Game menu |
+| Select or Share | Pause |
+
+L2 and R2 are analog on a DualShock or DualSense: the trigger fires at
+half travel. `joy_yaw`, `joy_pitch` and the deadzones in `hlzero.cfg`
+tune the sticks.
 
 The shell keeps its own keys: Fn+K pauses the app and opens the
 switcher, and Esc held 3 s closes it. The game asks the shell to keep

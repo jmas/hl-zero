@@ -3,9 +3,9 @@
 Half-Life on Xash3D FWGS, on the Cardputer Zero panel.
 
 HL Zero is the Xash3D FWGS engine with our patches, a no-Fn keyboard
-layout, mouse look, and SDL2 audio. It draws with the 16-bit software
-renderer into `/dev/fb_lcd` at 320x170, reads the device keyboard and
-mice, and plays through PipeWire.
+layout, mouse look, a PlayStation controller and SDL2 audio. It draws
+with the 16-bit software renderer into `/dev/fb_lcd` at 320x170, reads
+the device keyboard, mice and gamepads, and plays through PipeWire.
 
 The app ships **no game data**. Put your own Half-Life `valve/` folder
 in `~/Games/Half-Life/valve` (or `~/.local/share/gh0st/hl/valve`). The
@@ -17,7 +17,7 @@ that folder on the first start.
 Grab the `.deb` from the latest release:
 
 ```sh
-sudo apt install ./hl-zero_1.0.1_arm64.deb
+sudo apt install ./hl-zero_1.0.2_arm64.deb
 ```
 
 Then copy your Half-Life data:
@@ -42,7 +42,7 @@ packaging/halflife/install.sh
 The app is submitted to the CardputerZero AppStore with `czdev`:
 
 ```sh
-czdev publish --deb build/hl-zero_1.0.1_arm64.deb
+czdev publish --deb build/hl-zero_1.0.2_arm64.deb
 ```
 
 That opens a PR against `CardputerZero/packages`. The first release
@@ -77,13 +77,46 @@ Tab is the shell's lock when held, so the scoreboard is on G.
 The layout is copied to `valve/hlzero.cfg` once. Edit it or delete it
 to get the default back.
 
+## Controllers
+
+The engine reads a gamepad on `/dev/input` itself, as it reads the
+keyboard and mouse. Plug one into the USB-A port, or pair it in
+Settings > Bluetooth, before or after the game starts: the engine
+rescans `/dev/input` every two seconds. A DualShock 4 or DualSense works
+over USB and Bluetooth, and so does a DualShock 3. Any pad that Linux
+exposes with the standard gamepad buttons should work.
+
+The left stick moves and strafes. The right stick looks. The rest is in
+`valve/hlzero.cfg`:
+
+| Button | Action |
+|---|---|
+| Cross | Jump |
+| Circle | Use |
+| Square | Reload |
+| Triangle | Flashlight |
+| L1 | Crouch |
+| R1, R2 | Fire |
+| L2 | Alternate fire |
+| Left stick click | Walk |
+| Right stick click | Last weapon |
+| D-pad left, right | Previous, next weapon |
+| D-pad down | Last weapon |
+| D-pad up | Scoreboard |
+| Start | Game menu |
+| Select or Share | Pause |
+
+L2 and R2 are analog on a DualShock or DualSense: the trigger fires at
+half travel. `joy_yaw`, `joy_pitch` and the deadzones in `hlzero.cfg`
+tune the sticks. Delete the file and the launcher puts the default back.
+
 ## Build
 
 Needs Docker.
 
 ```sh
 packaging/halflife/build.sh
-packaging/halflife/make-deb.sh out build 1.0.1
+packaging/halflife/make-deb.sh out build 1.0.2
 ```
 
 The build clones Xash3D FWGS and hlsdk-portable at pinned commits,
@@ -97,8 +130,12 @@ The patch:
 - calls `GH0ST_FBIO_PRESENT` so the panel driver paces frames;
 - adds a sound-only SDL2 backend with a callback thread;
 - adds the fbdev stubs the upstream build was missing;
-- rescans `/dev/input` every 2 seconds, so a USB or Bluetooth mouse
-  plugged in after the game starts is picked up;
+- rescans `/dev/input` every 2 seconds, so a USB or Bluetooth mouse or
+  gamepad plugged in after the game starts is picked up;
+- reads gamepads through evdev: the sticks and triggers feed the engine's
+  own joystick code, the buttons and d-pad its gamepad keys;
+- stops the software renderer's decal pass crashing when a decal's centre
+  lies past the surface, or above it by more than its height;
 - kills the engine on SIGTERM, so closing a game does not hang a
   shell restart.
 
@@ -109,10 +146,14 @@ release. See `.github/workflows/release.yml`.
 
 Use the USB-A port, or a simple hub on it. A USB-C dock with its own
 nested hub can fail with `clear tt ... error -71`; that is the USB
-host and the dock, not the engine. Bluetooth HID works too: pair it in
-Settings > Bluetooth.
+host and the dock, not the engine. Bluetooth HID works too: pair the
+mouse, keyboard or gamepad in Settings > Bluetooth.
 
 The engine rescans `/dev/input` every 2 seconds, so hotplug works.
+
+`packaging/halflife/patches/gamepad-only.patch` and
+`soft-decals-only.patch` are those two fixes alone, for a tree that
+already has the port. The build uses the full `0001` patch.
 
 ## Game data
 

@@ -1,0 +1,280 @@
+diff --git a/engine/platform/linux/in_evdev.c b/engine/platform/linux/in_evdev.c
+index 764c805..2e6a8ee 100644
+--- a/engine/platform/linux/in_evdev.c
++++ b/engine/platform/linux/in_evdev.c
+@@ -23,13 +23,16 @@ GNU General Public License for more details.
+ #include <errno.h>
+ #include <linux/input.h>
+ #include <dirent.h>
+-#define MAX_EVDEV_DEVICES 5
++#define MAX_EVDEV_DEVICES 8
+ 
+ struct evdev_s
+ {
+ 	int initialized, devices;
+ 	int fds[MAX_EVDEV_DEVICES];
+ 	string paths[MAX_EVDEV_DEVICES];
++	// A gamepad: its axes feed Joy_AxisMotionEvent, its buttons Key_Event.
++	qboolean gamepad[MAX_EVDEV_DEVICES];
++	struct input_absinfo absinfo[MAX_EVDEV_DEVICES][ABS_CNT];
+ 	qboolean grab;
+ 	double grabtime;
+ 	double next_scan;
+@@ -152,6 +155,183 @@ void Evdev_Setup( void )
+ 
+ #define EV_HASBIT( x, y ) ( x[y / 32] & (1 << y % 32) )
+ 
++/*
++=============
++Evdev_HasAxis
++
++An axis the device reported a range for.
++=============
++*/
++static qboolean Evdev_HasAxis( int device, int axis )
++{
++	return evdev.absinfo[device][axis].maximum > evdev.absinfo[device][axis].minimum;
++}
++
++/*
++=============
++Evdev_ReadCaps
++
++Fills what the device is: a gamepad, and if so its axis ranges. A
++touchscreen has axes and keys too, but no gamepad button.
++=============
++*/
++static void Evdev_ReadCaps( int fd, int device )
++{
++	uint types[EV_MAX] = {0};
++	uint codes[( KEY_MAX - 1 ) / 32 + 1] = {0};
++	int axis;
++
++	memset( evdev.absinfo[device], 0, sizeof( evdev.absinfo[device] ));
++	ioctl( fd, EVIOCGBIT( 0, sizeof( types )), types );
++	ioctl( fd, EVIOCGBIT( EV_KEY, sizeof( codes )), codes );
++
++	evdev.gamepad[device] = EV_HASBIT( types, EV_ABS ) && EV_HASBIT( types, EV_KEY )
++		&& ( EV_HASBIT( codes, BTN_SOUTH ) || EV_HASBIT( codes, BTN_JOYSTICK ));
++
++	if( !evdev.gamepad[device] )
++		return;
++
++	for( axis = 0; axis < ABS_CNT; axis++ )
++	{
++		struct input_absinfo info;
++
++		if( ioctl( fd, EVIOCGABS( axis ), &info ) == 0 )
++			evdev.absinfo[device][axis] = info;
++	}
++}
++
++/*
++=============
++Evdev_ScaleStick
++
++An axis range to -32767..32767, where the engine's joystick code wants it.
++=============
++*/
++static short Evdev_ScaleStick( const struct input_absinfo *info, int value )
++{
++	long span = (long)info->maximum - info->minimum;
++	long scaled;
++
++	if( span <= 0 )
++		return 0;
++
++	scaled = ((long)value - info->minimum) * 65535 / span - 32768;
++	if( scaled < -32767 )
++		scaled = -32767;
++	if( scaled > 32767 )
++		scaled = 32767;
++	return (short)scaled;
++}
++
++/*
++=============
++Evdev_ScaleTrigger
++
++A trigger range to 0..32767: at rest 0, fully pulled 32767.
++=============
++*/
++static short Evdev_ScaleTrigger( const struct input_absinfo *info, int value )
++{
++	long span = (long)info->maximum - info->minimum;
++	long scaled;
++
++	if( span <= 0 )
++		return 0;
++
++	scaled = ((long)value - info->minimum) * 32767 / span;
++	if( scaled < 0 )
++		scaled = 0;
++	if( scaled > 32767 )
++		scaled = 32767;
++	return (short)scaled;
++}
++
++/*
++=============
++Evdev_GamepadKeyEvent
++
++A gamepad's buttons as engine gamepad keys. The digital trigger buttons
++are swallowed when the same trigger also has an axis, so it fires once.
++Returns true when it took the event.
++=============
++*/
++static qboolean Evdev_GamepadKeyEvent( int device, int code, int value )
++{
++	int key = 0;
++
++	switch( code )
++	{
++	case BTN_SOUTH:    key = K_A_BUTTON; break;
++	case BTN_EAST:     key = K_B_BUTTON; break;
++	case BTN_WEST:     key = K_X_BUTTON; break;
++	case BTN_NORTH:    key = K_Y_BUTTON; break;
++	case BTN_TL:       key = K_L1_BUTTON; break;
++	case BTN_TR:       key = K_R1_BUTTON; break;
++	case BTN_SELECT:   key = K_BACK_BUTTON; break;
++	case BTN_START:    key = K_START_BUTTON; break;
++	case BTN_MODE:     key = K_MODE_BUTTON; break;
++	case BTN_THUMBL:   key = K_LSTICK; break;
++	case BTN_THUMBR:   key = K_RSTICK; break;
++	case BTN_DPAD_UP:    key = K_DPAD_UP; break;
++	case BTN_DPAD_DOWN:  key = K_DPAD_DOWN; break;
++	case BTN_DPAD_LEFT:  key = K_DPAD_LEFT; break;
++	case BTN_DPAD_RIGHT: key = K_DPAD_RIGHT; break;
++	case BTN_TL2:
++		if( Evdev_HasAxis( device, ABS_Z ) || Evdev_HasAxis( device, ABS_BRAKE ))
++			return true;
++		key = K_L2_BUTTON;
++		break;
++	case BTN_TR2:
++		if( Evdev_HasAxis( device, ABS_RZ ) || Evdev_HasAxis( device, ABS_GAS ))
++			return true;
++		key = K_R2_BUTTON;
++		break;
++	default:
++		return false;
++	}
++
++	Key_Event( key, value );
++	return true;
++}
++
++/*
++=============
++Evdev_GamepadAxisEvent
++
++A gamepad's axes. The first six feed the engine's joystick code: with its
++default `joy_axis_binding` they are the left stick, the right stick and
++the triggers. The d-pad is a hat here, not an axis.
++=============
++*/
++static void Evdev_GamepadAxisEvent( int device, int code, int value )
++{
++	const struct input_absinfo *info = &evdev.absinfo[device][code];
++
++	switch( code )
++	{
++	case ABS_X:  Joy_AxisMotionEvent( JOY_AXIS_SIDE,  Evdev_ScaleStick( info, value )); break;
++	case ABS_Y:  Joy_AxisMotionEvent( JOY_AXIS_FWD,   Evdev_ScaleStick( info, value )); break;
++	case ABS_RY: Joy_AxisMotionEvent( JOY_AXIS_PITCH, Evdev_ScaleStick( info, value )); break;
++	case ABS_RX: Joy_AxisMotionEvent( JOY_AXIS_YAW,   Evdev_ScaleStick( info, value )); break;
++	case ABS_RZ:
++	case ABS_GAS:
++		Joy_AxisMotionEvent( JOY_AXIS_RT, Evdev_ScaleTrigger( info, value ));
++		break;
++	case ABS_Z:
++	case ABS_BRAKE:
++		Joy_AxisMotionEvent( JOY_AXIS_LT, Evdev_ScaleTrigger( info, value ));
++		break;
++	case ABS_HAT0X:
++		Key_Event( K_DPAD_LEFT,  value < 0 );
++		Key_Event( K_DPAD_RIGHT, value > 0 );
++		break;
++	case ABS_HAT0Y:
++		Key_Event( K_DPAD_UP,   value < 0 );
++		Key_Event( K_DPAD_DOWN, value > 0 );
++		break;
++	}
++}
++
+ void Evdev_Autodetect_f( void )
+ {
+ 	int i;
+@@ -199,6 +379,12 @@ void Evdev_Autodetect_f( void )
+ 
+ 		ioctl( fd, EVIOCGBIT( EV_KEY, KEY_MAX ), codes );
+ 
++		// A pad is read for its sticks and buttons, not as a mouse or
++		// keyboard. A touchscreen has axes too, but no gamepad button.
++		if( EV_HASBIT( types, EV_ABS )
++			&& ( EV_HASBIT( codes, BTN_SOUTH ) || EV_HASBIT( codes, BTN_JOYSTICK )))
++			goto open;
++
+ 		if( EV_HASBIT( codes, KEY_LEFTCTRL ) && EV_HASBIT( codes, KEY_SPACE ) )
+ 			goto open;
+ 
+@@ -224,11 +410,13 @@ void Evdev_Autodetect_f( void )
+ 		goto close;
+ open:
+ 		Q_strncpy( evdev.paths[evdev.devices], path, sizeof( evdev.paths[0] ));
+-		evdev.fds[evdev.devices++] = fd;
++		evdev.fds[evdev.devices] = fd;
++		Evdev_ReadCaps( fd, evdev.devices );
++		evdev.devices++;
+ 		Con_Printf( "Opened device %s\n", path );
+ #if XASH_INPUT == INPUT_EVDEV
+ 		if( Sys_CheckParm( "-grab" ) )
+-			ioctl( evdev.fds[evdev.devices - 1], EVIOCGRAB, (void*) 1 );
++			ioctl( fd, EVIOCGRAB, (void*) 1 );
+ #endif
+ 		goto next;
+ close:
+@@ -278,11 +466,13 @@ void Evdev_OpenDevice ( const char *path )
+ 	}
+ 	Con_Printf( "Input device #%d: %s opened sucessfully\n", evdev.devices, path );
+ 	evdev.fds[evdev.devices] = ret;
+-	Q_strncpy( evdev.paths[evdev.devices++], path, sizeof( evdev.paths[0] ));
++	Q_strncpy( evdev.paths[evdev.devices], path, sizeof( evdev.paths[0] ));
++	Evdev_ReadCaps( ret, evdev.devices );
++	evdev.devices++;
+ 
+ #if XASH_INPUT == INPUT_EVDEV
+ 		if( Sys_CheckParm( "-grab" ) )
+-			ioctl( evdev.fds[evdev.devices - 1], EVIOCGRAB, (void*) 1 );
++			ioctl( ret, EVIOCGRAB, (void*) 1 );
+ #endif
+ }
+ 
+@@ -309,6 +499,8 @@ static void Evdev_Forget( int i )
+ 	{
+ 		evdev.fds[i] = evdev.fds[i+1];
+ 		Q_strncpy( evdev.paths[i], evdev.paths[i+1], sizeof( evdev.paths[i] ));
++		evdev.gamepad[i] = evdev.gamepad[i+1];
++		memcpy( evdev.absinfo[i], evdev.absinfo[i+1], sizeof( evdev.absinfo[i] ));
+ 	}
+ 	evdev.devices--;
+ }
+@@ -381,9 +573,18 @@ void IN_EvdevFrame ( void )
+ 					break;
+ 				}
+ 			}
++			else if ( ev.type == EV_ABS && evdev.gamepad[i] )
++			{
++				Evdev_GamepadAxisEvent( i, ev.code, ev.value );
++			}
+ 			else if ( ( ev.type == EV_KEY ) && (cls.key_dest == key_game || XASH_INPUT == INPUT_EVDEV ) )
+ 			{
+-				int key = KeycodeFromEvdev( ev.code, ev.value );
++				int key;
++
++				if( evdev.gamepad[i] && Evdev_GamepadKeyEvent( i, ev.code, ev.value ))
++					continue;
++
++				key = KeycodeFromEvdev( ev.code, ev.value );
+ 
+ 				if( evdev_keydebug.value )
+ 					Con_Printf( "key %d %d %d\n", ev.code, key, ev.value );

@@ -1,0 +1,45 @@
+diff --git a/ref/soft/r_surf.c b/ref/soft/r_surf.c
+index e47e115..79da64c 100644
+--- a/ref/soft/r_surf.c
++++ b/ref/soft/r_surf.c
+@@ -920,7 +920,7 @@ static void R_DrawSurfaceDecals( void )
+ 		pixel_t      *dest, *source;
+ 		image_t      *tex = R_GetTexture( p->texture );
+ 		int          s1 = 0, t1 = 0, s2 = tex->width, t2 = tex->height;
+-		unsigned int height;
++		int          height;
+ 		unsigned int f, fstep;
+ 		int          skip;
+ 		pixel_t      *buffer;
+@@ -976,7 +976,10 @@ static void R_DrawSurfaceDecals( void )
+ 		if( t2 > tex->height )
+ 			t2 = tex->height;
+ 
+-		if( !tex->pixels[0] || s1 >= s2 || t1 >= t2 || !w )
++		// The bounds above can shrink the decal to nothing, or flip w or h
++		// negative when its centre lies past the surface. A negative h as
++		// the unsigned row count then ran off the texture.
++		if( w < 1 || h < 1 || !tex->pixels[0] || s1 >= s2 || t1 >= t2 )
+ 			continue;
+ 
+ 		if( tex->alpha_pixels )
+@@ -997,12 +1000,19 @@ static void R_DrawSurfaceDecals( void )
+ 		else
+ 			skip = 0;
+ 
++		// A decal above the surface by more than its height had unsigned
++		// height wrap to billions of rows.
++		if( height <= 0 )
++			continue;
++
+ 		dest = ((pixel_t *)r_drawsurf.surfdat ) + y * r_drawsurf.rowbytes + x;
+ 
+ 		for( v = 0; v < height; v++ )
+ 		{
+ 			// int alpha1 = vid.alpha;
+ 			sv = ( skip + v ) * ( t2 - t1 ) / h + t1;
++			if( sv < 0 || sv >= tex->height )
++				continue;
+ 			source = buffer + sv * tex->width + s1;
+ 
+ 			{

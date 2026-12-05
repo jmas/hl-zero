@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 out=${1:-$here/out}
 debd=${2:-$root/build}
-ver=${3:-1.0.1}
+ver=${3:-1.0.2}
 ver=${ver#v}
 
 [ -d "$out/engine" ] || {
@@ -87,8 +87,8 @@ Homepage: https://github.com/jmas/hl-zero
 Description: HL Zero: Half-Life on the Cardputer Zero panel
  HL Zero runs Half-Life and GoldSrc games with the Xash3D FWGS
  software renderer on the Cardputer Zero's 320x170 panel. It reads
- the device keyboard and mice, plays through SDL2 audio, and keeps
- the screen on while a game runs.
+ the device keyboard, mice and gamepads, plays through SDL2 audio,
+ and keeps the screen on while a game runs.
  .
  The app ships no game data. Put a Half-Life valve/ folder in
  ~/Games/Half-Life/valve or ~/.local/share/gh0st/hl/valve.
