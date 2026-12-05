@@ -1,0 +1,245 @@
+diff --git a/common/defaults.h b/common/defaults.h
+index a48e47f..dc3e420 100644
+--- a/common/defaults.h
++++ b/common/defaults.h
+@@ -37,7 +37,11 @@ SETUP BACKENDS DEFINITIONS
+ 	#elif XASH_LINUX // we are building for Linux without SDL, only framebuffer is supported for now
+ 		#define XASH_VIDEO     VIDEO_FBDEV
+ 		#define XASH_INPUT     INPUT_EVDEV
+-		#define XASH_SOUND     SOUND_ALSA
++		#ifdef XASH_SOUND_SDL
++			#define XASH_SOUND SOUND_SDL
++		#else
++			#define XASH_SOUND SOUND_ALSA
++		#endif
+ 		#define XASH_USE_EVDEV 1
+ 	#elif XASH_DOS4GW
+ 		#define XASH_VIDEO     VIDEO_DOS
+diff --git a/engine/common/common.h b/engine/common/common.h
+index 9ae622b..82a74c9 100644
+--- a/engine/common/common.h
++++ b/engine/common/common.h
+@@ -75,9 +75,10 @@ XASH SPECIFIC     - sort of hack that works only in Xash3D not in GoldSrc
+ #endif // !XASH_DEDICATED
+ 
+ #ifndef XASH_SDL
+-	#if XASH_TIMER == TIMER_SDL || XASH_VIDEO == VIDEO_SDL || XASH_SOUND == SOUND_SDL || XASH_INPUT == INPUT_SDL
++	// A sound-only SDL2 build is allowed: video and input stay on fbdev/evdev.
++	#if XASH_TIMER == TIMER_SDL || XASH_VIDEO == VIDEO_SDL || XASH_INPUT == INPUT_SDL
+ 		#error "SDL backends without XASH_SDL not allowed"
+-	#endif // XASH_TIMER == TIMER_SDL || XASH_VIDEO == VIDEO_SDL || XASH_SOUND == SOUND_SDL || XASH_INPUT == INPUT_SDL
++	#endif // XASH_TIMER == TIMER_SDL || XASH_VIDEO == VIDEO_SDL || XASH_INPUT == INPUT_SDL
+ #endif // XASH_SDL
+ 
+ #define HACKS_RELATED_HLMODS		// some HL-mods works differently under Xash and can't be fixed without some hacks at least at current time
+diff --git a/engine/platform/linux/in_evdev.c b/engine/platform/linux/in_evdev.c
+index c217720..764c805 100644
+--- a/engine/platform/linux/in_evdev.c
++++ b/engine/platform/linux/in_evdev.c
+@@ -32,6 +32,7 @@ struct evdev_s
+ 	string paths[MAX_EVDEV_DEVICES];
+ 	qboolean grab;
+ 	double grabtime;
++	double next_scan;
+ 	float x, y;
+ 	qboolean chars;
+ 	qboolean shift;
+@@ -227,7 +228,7 @@ void Evdev_Autodetect_f( void )
+ 		Con_Printf( "Opened device %s\n", path );
+ #if XASH_INPUT == INPUT_EVDEV
+ 		if( Sys_CheckParm( "-grab" ) )
+-			ioctl( evdev.fds[i], EVIOCGRAB, (void*) 1 );
++			ioctl( evdev.fds[evdev.devices - 1], EVIOCGRAB, (void*) 1 );
+ #endif
+ 		goto next;
+ close:
+@@ -281,7 +282,7 @@ void Evdev_OpenDevice ( const char *path )
+ 
+ #if XASH_INPUT == INPUT_EVDEV
+ 		if( Sys_CheckParm( "-grab" ) )
+-			ioctl( evdev.fds[i], EVIOCGRAB, (void*) 1 );
++			ioctl( evdev.fds[evdev.devices - 1], EVIOCGRAB, (void*) 1 );
+ #endif
+ }
+ 
+@@ -298,6 +299,20 @@ void Evdev_OpenDevice_f( void )
+ Evdev_CloseDevice_f
+ ===========
+ */
++static void Evdev_Forget( int i )
++{
++	if( i < 0 || i >= evdev.devices )
++		return;
++
++	close( evdev.fds[i] );
++	for( ; i < evdev.devices - 1; i++ )
++	{
++		evdev.fds[i] = evdev.fds[i+1];
++		Q_strncpy( evdev.paths[i], evdev.paths[i+1], sizeof( evdev.paths[i] ));
++	}
++	evdev.devices--;
++}
++
+ void Evdev_CloseDevice_f ( void )
+ {
+ 	uint i;
+@@ -320,27 +335,35 @@ void Evdev_CloseDevice_f ( void )
+ 		return;
+ 	}
+ 
+-	close( evdev.fds[i] );
+-	evdev.devices--;
+ 	Con_Printf( "Device %s closed successfully\n", evdev.paths[i] );
+-
+-	for( ; i < evdev.devices; i++ )
+-	{
+-		Q_strncpy( evdev.paths[i], evdev.paths[i+1], sizeof( evdev.paths[i] ));
+-		evdev.fds[i] = evdev.fds[i+1];
+-	}
++	Evdev_Forget( i );
+ }
+ 
+ void IN_EvdevFrame ( void )
+ {
+ 	int dx = 0, dy = 0;
+ 
++	// A mouse or keyboard plugged in after the game started.
++	if( host.realtime >= evdev.next_scan )
++	{
++		Evdev_Autodetect_f();
++		evdev.next_scan = host.realtime + 2.0;
++	}
++
+ 	for( int i = 0; i < evdev.devices; i++ )
+ 	{
+ 		struct input_event ev;
++		qboolean gone = false;
+ 
+-		while ( read( evdev.fds[i], &ev, 16) == 16 )
++		for( ;; )
+ 		{
++			ssize_t n = read( evdev.fds[i], &ev, sizeof( ev ));
++			if( n != sizeof( ev ))
++			{
++				if( n < 0 && ( errno == ENODEV || errno == EBADF ))
++					gone = true;
++				break;
++			}
+ 			if ( ev.type == EV_REL )
+ 			{
+ 				switch ( ev.code )
+@@ -383,6 +406,13 @@ void IN_EvdevFrame ( void )
+ 			}
+ 		}
+ 
++		if( gone )
++		{
++			Evdev_Forget( i );
++			i--;
++			continue;
++		}
++
+ 		if( evdev.grab && evdev.grabtime <= host.realtime )
+ 		{
+ 			ioctl( evdev.fds[i], EVIOCGRAB, (void*) 1 );
+diff --git a/engine/platform/linux/vid_fbdev.c b/engine/platform/linux/vid_fbdev.c
+index 4a338e1..a14a18f 100644
+--- a/engine/platform/linux/vid_fbdev.c
++++ b/engine/platform/linux/vid_fbdev.c
+@@ -10,6 +10,10 @@
+ #include <linux/fb.h>
+ #include <sys/mman.h>
+ #include <sys/ioctl.h>
++
++#ifndef GH0ST_FBIO_PRESENT
++#define GH0ST_FBIO_PRESENT _IO('F', 0xC0)
++#endif
+ #if XASH_ANDROID
+ #include <linux/kd.h>
+ #else
+@@ -50,9 +54,22 @@ void FB_GetScreenRes( int *x, int *y )
+ 	*y = fb.vinfo.yres;
+ }
+ 
++platform_orientation_t Platform_GetDisplayOrientation( void )
++{
++	return ORIENTATION_LANDSCAPE;
++}
++
++void VID_Info_f( void )
++{
++	Con_Printf( "Video: fbdev\n" );
++	Con_Printf( "Framebuffer: %dx%d, %d bpp, stride %d\n",
++		fb.vinfo.xres, fb.vinfo.yres, fb.vinfo.bits_per_pixel, fb.finfo.line_length );
++}
++
+ qboolean R_Init_Video( ref_graphic_apis_t type )
+ {
+ 	fb.fd = -1;
++	fb.tty_fd = -1;
+ 
+ 	if( type != REF_SOFTWARE )
+ 		return false;
+@@ -66,6 +83,7 @@ qboolean R_Init_Video( ref_graphic_apis_t type )
+ 	if( fb.fd < 0 )
+ 	{
+ 		Con_Printf( S_ERROR "failed to open framebuffer device: %s\n", strerror(errno));
++		return false;
+ 	}
+ 
+ 	if( Sys_CheckParm( "-ttygfx" ) )
+@@ -192,8 +210,16 @@ void *SW_LockBuffer( void )
+ 
+ void SW_UnlockBuffer( void )
+ {
+-	// some single-buffer fb devices need this too
+-	ioctl(fb.fd, FBIOPAN_DISPLAY, &fb.vinfo);
++	if( fb.doublebuffer )
++	{
++		ioctl( fb.fd, FBIOPAN_DISPLAY, &fb.vinfo );
++		return;
++	}
++
++	// Gh0st's panel driver sends the damaged rows and returns once they are
++	// on the wire, which paces the game to the panel refresh.
++	if( ioctl( fb.fd, GH0ST_FBIO_PRESENT, 0 ) < 0 )
++		fsync( fb.fd );
+ }
+ 
+ #define FB_BF_TO_MASK(x) (((1 << x.length) - 1) << (x.offset))
+diff --git a/engine/wscript b/engine/wscript
+index f64dd37..0451761 100644
+--- a/engine/wscript
++++ b/engine/wscript
+@@ -49,6 +49,9 @@ def options(opt):
+ 	grp.add_option('--use-sdl1', action = 'store_true', dest = 'SDL12', default = False,
+ 		help = 'enable using SDL1.2 instead of SDL2 (not supported or recommended) [default: %(default)s]')
+ 
++	grp.add_option('--sound-sdl', action = 'store_true', dest = 'SOUND_SDL', default = False,
++		help = 'use SDL2 audio with the fbdev video and evdev input [default: %(default)s]')
++
+ 	grp.add_option('--enable-static-binary', action = 'store_true', dest = 'STATIC', default = False,
+ 		help = 'build static binary(not recommended, --single-binary required) [default: %(default)s]')
+ 
+@@ -127,6 +130,9 @@ def configure(conf):
+ 			conf.env.LIB_PS4CLIENT_SYS = ['SceImeDialog', 'SceCommonDialog', 'SceAudioIn', 'SceAudioOut', 'ScePad', 'SceUserService', 'SceSysmodule', 'SceKeyboard', 'SceMouse']
+ 		elif conf.env.DEST_OS == 'linux' and conf.options.FBDEV_SW:
+ 			conf.check_cc(lib='asound')
++			if conf.options.SOUND_SDL:
++				conf.check_cfg(package='sdl2', args='--cflags --libs', uselib_store='SDL2')
++				conf.env.SOUND_SDL = True
+ 		elif conf.options.SDL12: # TODO: move to sdl2.py
+ 			conf.check_cfg(package='sdl', args='--cflags --libs', uselib_store='SDL1')
+ 			conf.env.XASH_SDL = 1
+@@ -294,6 +300,11 @@ def build(bld):
+ 			source += bld.path.ant_glob(['platform/sdl%d/*.c' % bld.env.XASH_SDL])
+ 			defines += ['XASH_SDL=%d' % bld.env.XASH_SDL]
+ 
++		if bld.env.SOUND_SDL:
++			libs += ['SDL2']
++			source += ['platform/sdl2/s_sdl2.c']
++			defines += ['XASH_SOUND_SDL=1']
++
+ 		# GPU device for the OpenGL layer in ref_gl, see ref/gl/gnm_shim
+ 		if bld.env.DEST_OS == 'ps4':
+ 			libs += ['opengnm', 'PS4CLIENT_SYS']

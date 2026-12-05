@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HL Zero
+Comment=Half-Life and GoldSrc games
+Exec=/usr/bin/gh0st-xash
+TryExec=/usr/bin/gh0st-xash
+Icon=share/images/hlzero.png
+Terminal=false
+X-Gh0st-Permissions=keyboard

@@ -1,0 +1,35 @@
+{
+  "package_name": "hl-zero",
+  "version": "1.0.0",
+  "app_name": "HL Zero",
+  "bin_name": "gh0st-xash",
+  "description": "Half-Life on Xash3D FWGS for the Cardputer Zero panel",
+  "runtime": "native",
+  "caps": ["keyboard"],
+  "store": {
+    "summary": "Half-Life on the Cardputer Zero panel, with mouse, sound and no Fn",
+    "description": "HL Zero runs Half-Life and GoldSrc games on the Cardputer Zero's 320x170 panel with the Xash3D FWGS software renderer.\n\nIt reads the device keyboard and mice directly, supports mouse look, plays sound through PipeWire, and keeps the screen on while a game runs. The keyboard layout needs no Fn: WASD moves, IJKL looks and turns, J/L turns, Space jumps, Enter or mouse 1 fires.\n\n**Game data is not included.** Copy your own Half-Life `valve/` folder to `~/Games/Half-Life/valve`. The app copies the aarch64 game libraries and the keyboard layout into that folder on first start. The free Half-Life: Uplink demo works for the Uplink campaign; the Hazard Course needs the full game's weapon models.\n\nOn the first start, allow Direct keyboard with Always, so the engine can read the device's keyboard and mice.\n\nSource and patches: https://github.com/jmas/hl-zero",
+    "categories": ["Games"],
+    "license": "GPL-3.0-or-later",
+    "source_repo": "https://github.com/jmas/hl-zero",
+    "icon": "packaging/halflife/hlzero-256.png",
+    "screenshots": [
+      "store/screenshots/menu.png",
+      "store/screenshots/corridor.png",
+      "store/screenshots/hud.png"
+    ],
+    "share_code": "HLZR",
+    "author": {
+      "display_name": "jmas"
+    },
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": true,
+      "background_service": false,
+      "external_display": false
+    }
+  }
+}

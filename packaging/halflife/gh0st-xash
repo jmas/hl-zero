@@ -1,0 +1,58 @@
+#!/bin/bash
+# HL Zero: Half-Life on Xash3D FWGS, on the panel.
+#
+# The game data is the user's: a valve/ folder from Steam, or the free
+# Half-Life: Uplink demo. The ARM engine libraries are ours and are copied
+# into the game folder on first start.
+
+# A full game first, then the app's own copy.
+game=${GH0ST_HL_DIR:-}
+if [ -z "$game" ]; then
+	for d in "$HOME/Games/Half-Life" "$HOME/.local/share/gh0st/hl"; do
+		if [ -d "$d/valve" ]; then game=$d; break; fi
+	done
+fi
+
+if [ -z "$game" ] || [ ! -d "$game/valve" ]; then
+	n=$HOME/.local/state/gh0st/notify
+	mkdir -p "$n" 2>/dev/null || true
+	t=$(date +%s)
+	printf 'title=HL Zero needs game data\nbody=Put valve/ in ~/Games/Half-Life\ntime=%s\ntone=warning\n' "$t" > "$n/halflife.no-data.tmp" 2>/dev/null || true
+	mv "$n/halflife.no-data.tmp" "$n/halflife.no-data" 2>/dev/null || true
+	exit 1
+fi
+
+# The engine reads the device's keyboard and mice itself, through the
+# Direct keyboard grant. Tell the shell, so it stops drawing its cursor
+# and keeps the screen on while the game runs.
+if [ -n "$GH0ST_SHELL_FD" ]; then
+	printf 'hello\t5' >&"$GH0ST_SHELL_FD" 2>/dev/null || true
+	printf 'awake\t1' >&"$GH0ST_SHELL_FD" 2>/dev/null || true
+	printf 'mouse\t1' >&"$GH0ST_SHELL_FD" 2>/dev/null || true
+fi
+
+# Game libraries built for this CPU. The engine looks for the _arm64 names.
+libs=/usr/lib/gh0st/xash/gamelibs
+if [ -d "$libs" ]; then
+	mkdir -p "$game/valve/dlls" "$game/valve/cl_dlls"
+	for pair in hl_arm64.so:dlls client_arm64.so:cl_dlls; do
+		f=${pair%%:*}
+		d=${pair##*:}
+		[ -f "$game/valve/$d/$f" ] || cp "$libs/$f" "$game/valve/$d/$f" 2>/dev/null || true
+	done
+fi
+
+# The no-Fn keyboard layout. It is copied once, so edits survive.
+[ -f "$game/valve/hlzero.cfg" ] || \
+	cp /usr/lib/gh0st/xash/hlzero.cfg "$game/valve/hlzero.cfg" 2>/dev/null || true
+
+cd "$game" || exit 1
+export LD_LIBRARY_PATH=/usr/lib/gh0st/xash
+/usr/lib/gh0st/xash/xash3d -fbdev /dev/fb0 -ref soft -game valve \
+	+set s_mixahead 0.1 +exec hlzero.cfg "$@" &
+pid=$!
+# SDL audio can block the engine's own shutdown. The shell's SIGTERM then
+# hangs a restart, so kill the engine at once.
+trap 'kill -9 "$pid" 2>/dev/null; exit 0' TERM INT HUP
+wait "$pid"
+exit $?
