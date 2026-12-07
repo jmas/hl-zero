@@ -22,7 +22,7 @@ The menu is built for the 320x170 panel: the 40 unit font draws about
 Grab the `.deb` from the latest release:
 
 ```sh
-sudo apt install ./hl-zero_1.0.5_arm64.deb
+sudo apt install ./hl-zero_1.0.6_arm64.deb
 ```
 
 Then copy your Half-Life data:
@@ -47,7 +47,7 @@ packaging/halflife/install.sh
 The app is submitted to the CardputerZero AppStore with `czdev`:
 
 ```sh
-czdev publish --deb build/hl-zero_1.0.5_arm64.deb
+czdev publish --deb build/hl-zero_1.0.6_arm64.deb
 ```
 
 That opens a PR against `CardputerZero/packages`. The first release
@@ -121,7 +121,7 @@ Needs Docker.
 
 ```sh
 packaging/halflife/build.sh
-packaging/halflife/make-deb.sh out build 1.0.5
+packaging/halflife/make-deb.sh out build 1.0.6
 ```
 
 The build clones Xash3D FWGS and hlsdk-portable at pinned commits,

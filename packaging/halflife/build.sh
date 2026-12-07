@@ -36,6 +36,13 @@ else
 	git -C "$work/xash3d-fwgs" apply "$patch"
 fi
 
+decal_patch=$here/patches/0003-decal-freeze.patch
+if git -C "$work/xash3d-fwgs" apply --reverse --check "$decal_patch" 2>/dev/null; then
+	echo "decal patch already applied"
+else
+	git -C "$work/xash3d-fwgs" apply "$decal_patch"
+fi
+
 # mainui lives in a submodule, so its patch goes in there.
 menu=$work/xash3d-fwgs/3rdparty/mainui
 menu_patch=$here/patches/0002-menu-panel.patch
