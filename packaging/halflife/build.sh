@@ -36,6 +36,15 @@ else
 	git -C "$work/xash3d-fwgs" apply "$patch"
 fi
 
+# mainui lives in a submodule, so its patch goes in there.
+menu=$work/xash3d-fwgs/3rdparty/mainui
+menu_patch=$here/patches/0002-menu-panel.patch
+if git -C "$menu" apply --reverse --check "$menu_patch" 2>/dev/null; then
+	echo "menu patch already applied"
+else
+	git -C "$menu" apply "$menu_patch"
+fi
+
 docker run --rm --platform linux/arm64 \
 	-v "$work:/work" -v "$out:/out" \
 	-w /work/xash3d-fwgs debian:trixie bash -lc '

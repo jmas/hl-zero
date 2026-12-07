@@ -1,0 +1,89 @@
+diff --git a/MenuStrings.cpp b/MenuStrings.cpp
+index f72f2cf..2ae8ce4 100644
+--- a/MenuStrings.cpp
++++ b/MenuStrings.cpp
+@@ -52,9 +52,9 @@ EMPTY_STRINGS_1, // 187
+ "Return to game.", // 188
+ "Start a new game.", // 189
+ EMPTY_STRINGS_1,	// 190
+-"Load a previously saved game.", // 191
+-"Load a saved game, save the current game.", // 192
+-"Change game settings, configure controls", // 193
++"Load a saved game.", // 191
++"Save or load a game.", // 192
++"Change settings", // 193
+ EMPTY_STRINGS_20, // 194..213
+ EMPTY_STRINGS_20, // 214..233
+ "Starting a Hazard Course will exit\nany current game, OK to exit?", // 234
+@@ -65,14 +65,14 @@ EMPTY_STRINGS_2, // 246..247
+ EMPTY_STRINGS_2, // 248..249
+ EMPTY_STRINGS_100, // 250..349
+ EMPTY_STRINGS_50, // 350..399
+-"Find more about Valve's product lineup",	// 400
++"Watch videos",	// 400
+ EMPTY_STRINGS_1, // 401
+ "http://store.steampowered.com/app/70/", // 402
+ EMPTY_STRINGS_5, // 403..407
+ EMPTY_STRINGS_2, // 408..409
+ EMPTY_STRINGS_100, // 410..509
+ EMPTY_STRINGS_20, // 510..529
+-"Select a custom game",	// 530
++"Pick a mod",	// 530
+ EMPTY_STRINGS_5, // 531..535
+ EMPTY_STRINGS_2, // 536..537
+ EMPTY_STRINGS_2, // 538..539
+@@ -127,12 +127,12 @@ static void UI_InitAliasStrings( void )
+ 	} aliasStrings[] =
+ 	{
+ 	{ "Quit %s without\nsaving current game?", IDS_MAIN_QUITPROMPTINGAME },
+-	{ "Learn how to play %s", IDS_MAIN_TRAININGHELP },
++	{ "Learn the basics", IDS_MAIN_TRAININGHELP },
+ 	{ "Play %s on the 'easy' skill setting", IDS_NEWGAME_EASYHELP },
+ 	{ "Play %s on the 'medium' skill setting", IDS_NEWGAME_MEDIUMHELP },
+ 	{ "Play %s on the 'difficult' skill setting", IDS_NEWGAME_DIFFICULTHELP },
+ 	{ "Quit playing %s", IDS_MAIN_QUITHELP },
+-	{ "Search for %s servers, configure character", IDS_MAIN_MULTIPLAYERHELP },
++	{ "Play over the network", IDS_MAIN_MULTIPLAYERHELP },
+ 	};
+ 
+ 	for( int i = 0; i < V_ARRAYSIZE( aliasStrings ); i++ )
+diff --git a/font/FontRenderer.h b/font/FontRenderer.h
+index f0b7699..a296f5e 100644
+--- a/font/FontRenderer.h
++++ b/font/FontRenderer.h
+@@ -18,7 +18,7 @@ enum EFontFlags
+ #define UI_SMALL_CHAR_HEIGHT	20
+ 
+ #define UI_MED_CHAR_WIDTH		13
+-#define UI_MED_CHAR_HEIGHT		26
++#define UI_MED_CHAR_HEIGHT		40
+ 
+ #define UI_BIG_CHAR_WIDTH		20
+ #define UI_BIG_CHAR_HEIGHT		40
+diff --git a/menus/Main.cpp b/menus/Main.cpp
+index 843aa9f..6ba391d 100644
+--- a/menus/Main.cpp
++++ b/menus/Main.cpp
+@@ -231,7 +231,8 @@ void CMenuMain::_Init( void )
+ 	previews.iFlags |= QMF_NOTIFY;
+ 	SET_EVENT( previews.onReleased, EngFuncs::ShellExecute( MenuStrings[ IDS_MEDIA_PREVIEWURL ], NULL, false ) );
+ 
+-	quit.SetNameAndStatus( L( "GameUI_GameMenu_Quit" ), L( "GameUI_QuitConfirmationText" ) );
++	// The panel is narrow; the dialog text is too long for the menu status.
++	quit.SetNameAndStatus( L( "GameUI_GameMenu_Quit" ), "Quit the game" );
+ 	quit.SetPicture( PC_QUIT );
+ 	quit.iFlags |= QMF_NOTIFY;
+ 	quit.onReleased = VoidCb( &CMenuMain::QuitDialogCb );
+@@ -326,10 +327,10 @@ void CMenuMain::VidInit( bool connected )
+ 	int hoffset = ( 70 / 640.0 ) * 1024.0;
+ 
+ 	// in original menu Previews is located at specific point
+-	int previews_voffset = ( 404 / 480.0 ) * 768.0;
++	int previews_voffset = ( 364 / 480.0 ) * 768.0;
+ 
+ 	// no visible console button gap
+-	int ygap = (( 404 - 373 ) / 480.0 ) * 768.0;
++	int ygap = (( 404 - 364 ) / 480.0 ) * 768.0;
+ 
+ 	// statically positioned items
+ 	minimizeBtn.SetRect( uiStatic.width - 72, 13, 32, 32 );

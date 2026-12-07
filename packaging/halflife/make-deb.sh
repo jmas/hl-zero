@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 out=${1:-$here/out}
 debd=${2:-$root/build}
-ver=${3:-1.0.4}
+ver=${3:-1.0.5}
 ver=${ver#v}
 
 [ -d "$out/engine" ] || {
@@ -23,6 +23,7 @@ trap 'rm -rf "$stage"' EXIT
 
 install -d "$stage/DEBIAN" \
 	"$stage/usr/lib/hl-zero/gamelibs" \
+	"$stage/usr/lib/hl-zero/fonts" \
 	"$stage/usr/bin" \
 	"$stage/usr/share/APPLaunch/applications" \
 	"$stage/usr/share/APPLaunch/share/images" \
@@ -36,6 +37,8 @@ install -m 644 "$out/engine/filesystem_stdio.so" "$stage/usr/lib/hl-zero/"
 install -m 644 "$out/engine/gamelibs/hl_arm64.so" "$stage/usr/lib/hl-zero/gamelibs/"
 install -m 644 "$out/engine/gamelibs/client_arm64.so" "$stage/usr/lib/hl-zero/gamelibs/"
 install -m 644 "$here/hlzero.cfg" "$stage/usr/lib/hl-zero/"
+install -m 644 "$here/FiraSans-Regular.ttf" "$stage/usr/lib/hl-zero/fonts/"
+install -m 644 "$here/Inter-OFL.txt" "$stage/usr/share/doc/hl-zero/"
 install -m 755 "$here/gh0st-xash" "$stage/usr/bin/hl-zero"
 install -m 644 "$here/halflife.desktop" "$stage/usr/share/APPLaunch/applications/"
 install -m 644 "$here/hlzero-256.png" "$stage/usr/share/APPLaunch/share/images/hlzero.png"

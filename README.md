@@ -9,15 +9,20 @@ the device keyboard, mice and gamepads, and plays through PipeWire.
 
 The app ships **no game data**. Put your own Half-Life `valve/` folder
 in `~/Games/Half-Life/valve` (or `~/.local/share/gh0st/hl/valve`). The
-launcher copies the aarch64 game libraries and the keyboard config into
-that folder on the first start.
+launcher copies the aarch64 game libraries, the keyboard config and the
+menu font into that folder on the first start.
+
+The menu is built for the 320x170 panel: the 40 unit font draws about
+9 px tall, the list has room for one-line descriptions, and a missing
+`gfx/fonts` is filled with Inter, so mainui does not fall back to its
+16x16 bitmap.
 
 ## Install
 
 Grab the `.deb` from the latest release:
 
 ```sh
-sudo apt install ./hl-zero_1.0.4_arm64.deb
+sudo apt install ./hl-zero_1.0.5_arm64.deb
 ```
 
 Then copy your Half-Life data:
@@ -42,7 +47,7 @@ packaging/halflife/install.sh
 The app is submitted to the CardputerZero AppStore with `czdev`:
 
 ```sh
-czdev publish --deb build/hl-zero_1.0.4_arm64.deb
+czdev publish --deb build/hl-zero_1.0.5_arm64.deb
 ```
 
 That opens a PR against `CardputerZero/packages`. The first release
@@ -116,7 +121,7 @@ Needs Docker.
 
 ```sh
 packaging/halflife/build.sh
-packaging/halflife/make-deb.sh out build 1.0.4
+packaging/halflife/make-deb.sh out build 1.0.5
 ```
 
 The build clones Xash3D FWGS and hlsdk-portable at pinned commits,

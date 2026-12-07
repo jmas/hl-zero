@@ -22,6 +22,8 @@ sudo install -m 644 "$here/out/engine/filesystem_stdio.so" /usr/lib/hl-zero/
 sudo install -m 644 "$here/out/engine/gamelibs/hl_arm64.so" /usr/lib/hl-zero/gamelibs/
 sudo install -m 644 "$here/out/engine/gamelibs/client_arm64.so" /usr/lib/hl-zero/gamelibs/
 sudo install -m 644 "$here/out/hlzero.cfg" /usr/lib/hl-zero/hlzero.cfg
+sudo install -d /usr/lib/hl-zero/fonts
+sudo install -m 644 "$here/FiraSans-Regular.ttf" /usr/lib/hl-zero/fonts/
 sudo install -m 755 "$here/out/gh0st-xash" /usr/bin/hl-zero
 sudo install -m 644 "$here/out/halflife.desktop" \
 	/usr/share/APPLaunch/applications/halflife.desktop

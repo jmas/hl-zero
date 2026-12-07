@@ -46,6 +46,14 @@ fi
 [ -f "$game/valve/hlzero.cfg" ] || \
 	cp /usr/lib/hl-zero/hlzero.cfg "$game/valve/hlzero.cfg" 2>/dev/null || true
 
+# The menu font. Modern Steam data has no gfx/fonts, and without it
+# mainui falls back to a 16x16 bitmap that turns into mush on the panel.
+font=/usr/lib/hl-zero/fonts/FiraSans-Regular.ttf
+if [ -f "$font" ] && [ ! -f "$game/valve/gfx/fonts/FiraSans-Regular.ttf" ]; then
+	mkdir -p "$game/valve/gfx/fonts" 2>/dev/null || true
+	cp "$font" "$game/valve/gfx/fonts/FiraSans-Regular.ttf" 2>/dev/null || true
+fi
+
 cd "$game" || exit 1
 export LD_LIBRARY_PATH=/usr/lib/hl-zero
 /usr/lib/hl-zero/xash3d -fbdev /dev/fb0 -ref soft -game valve \
