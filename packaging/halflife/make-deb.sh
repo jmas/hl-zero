@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 out=${1:-$here/out}
 debd=${2:-$root/build}
-ver=${3:-1.0.3}
+ver=${3:-1.0.4}
 ver=${ver#v}
 
 [ -d "$out/engine" ] || {
