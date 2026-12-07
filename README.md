@@ -17,7 +17,7 @@ that folder on the first start.
 Grab the `.deb` from the latest release:
 
 ```sh
-sudo apt install ./hl-zero_1.0.2_arm64.deb
+sudo apt install ./hl-zero_1.0.3_arm64.deb
 ```
 
 Then copy your Half-Life data:
@@ -42,7 +42,7 @@ packaging/halflife/install.sh
 The app is submitted to the CardputerZero AppStore with `czdev`:
 
 ```sh
-czdev publish --deb build/hl-zero_1.0.2_arm64.deb
+czdev publish --deb build/hl-zero_1.0.3_arm64.deb
 ```
 
 That opens a PR against `CardputerZero/packages`. The first release
@@ -116,7 +116,7 @@ Needs Docker.
 
 ```sh
 packaging/halflife/build.sh
-packaging/halflife/make-deb.sh out build 1.0.2
+packaging/halflife/make-deb.sh out build 1.0.3
 ```
 
 The build clones Xash3D FWGS and hlsdk-portable at pinned commits,
